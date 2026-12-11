@@ -1,0 +1,22 @@
+name: flight_bi
+version: "1.0.0"
+config-version: 2
+profile: flight_bi
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+vars:
+  delay_threshold_min: 15      # a flight is "delayed" when departure delay > this
+  min_flights_airport: 200     # minimum sample for airport KPI ranking
+  min_flights_route: 50        # minimum sample for route KPI ranking
+
+models:
+  flight_bi:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: mart

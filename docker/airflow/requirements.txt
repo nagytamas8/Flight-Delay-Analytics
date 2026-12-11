@@ -1,0 +1,9 @@
+pandas
+pyarrow
+requests
+scikit-learn
+scipy
+networkx
+matplotlib
+joblib
+psycopg2-binary

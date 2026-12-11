@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw layer written by the Python loaders (all columns TEXT).
+    schema: raw
+    tables:
+      - name: openflights_airports
+      - name: openflights_airlines
+      - name: openflights_routes
+      - name: bts_airports
+      - name: bts_airlines
+      - name: bts_flights
+      - name: weather_hourly
+
+  - name: analytics
+    description: Tables written by the Python analytics step (network metrics, model outputs).
+    schema: analytics
+    tables:
+      - name: airport_network_metrics
+      - name: route_risk_scores
+      - name: airport_model_scores

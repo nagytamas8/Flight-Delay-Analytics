@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/raw/openflights/*
+data/raw/bts/*
+data/cache/
+artifacts/*
+!artifacts/.gitkeep
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/

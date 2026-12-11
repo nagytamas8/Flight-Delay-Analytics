@@ -1,0 +1,155 @@
+version: 2
+
+models:
+  # ----------------------------------------------------------------- staging
+  - name: stg_airports
+    columns:
+      - name: iata_code
+        data_tests: [not_null, unique]
+      - name: latitude
+        data_tests: [not_null]
+      - name: tz_database
+        data_tests: [not_null]
+
+  - name: stg_weather_hourly
+    columns:
+      - name: airport_code
+        data_tests: [not_null]
+      - name: weather_hour_utc
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          columns: [airport_code, weather_hour_utc]
+
+  - name: stg_flights
+    columns:
+      - name: flight_id
+        data_tests: [not_null, unique]
+      - name: flight_date
+        data_tests: [not_null]
+      - name: sched_dep_local
+        data_tests: [not_null]
+
+  # ----------------------------------------------------------------- dimensions
+  - name: dim_airport
+    columns:
+      - name: airport_key
+        data_tests: [not_null, unique]
+      - name: latitude
+        data_tests: [not_null]
+      - name: tz_database
+        data_tests: [not_null]
+
+  - name: dim_airline
+    columns:
+      - name: airline_key
+        data_tests: [not_null, unique]
+      - name: airline_name
+        data_tests: [not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [not_null, unique]
+
+  - name: dim_route
+    columns:
+      - name: route_key
+        data_tests: [not_null, unique]
+      - name: origin_airport_key
+        data_tests:
+          - relationships: {to: ref('dim_airport'), field: airport_key}
+      - name: dest_airport_key
+        data_tests:
+          - relationships: {to: ref('dim_airport'), field: airport_key}
+
+  - name: dim_weather_hour
+    columns:
+      - name: weather_key
+        data_tests: [not_null, unique]
+      - name: airport_key
+        data_tests: [not_null]
+      - name: wind_band
+        data_tests:
+          - accepted_values:
+              values: ['1 calm (<20)', '2 breezy (20-40)', '3 strong (40-60)', '4 severe (60+)', 'unknown']
+    data_tests:
+      - unique_combination:
+          columns: [airport_key, weather_hour_utc]
+
+  # ----------------------------------------------------------------- fact
+  - name: fact_flight
+    description: "Grain: one scheduled flight. Star centre joined to all dimensions."
+    columns:
+      - name: flight_id
+        data_tests: [not_null, unique]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+      - name: airline_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_airline'), field: airline_key}
+      - name: origin_airport_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_airport'), field: airport_key}
+      - name: dest_airport_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_airport'), field: airport_key}
+      - name: route_key
+        data_tests:
+          - not_null
+          - relationships: {to: ref('dim_route'), field: route_key}
+      - name: origin_weather_key
+        data_tests:
+          - relationships:
+              to: ref('dim_weather_hour')
+              field: weather_key
+      - name: sched_dep_utc
+        data_tests: [not_null]
+      - name: delay_category
+        data_tests:
+          - accepted_values:
+              values: ['on_time', 'minor (15-60)', 'major (60-180)', 'severe (180+)', 'cancelled', 'diverted', 'unknown']
+
+  # ----------------------------------------------------------------- marts
+  - name: mart_ml_flight_features
+    columns:
+      - name: flight_id
+        data_tests: [not_null, unique]
+      - name: is_delayed_15
+        data_tests:
+          - not_null
+          - accepted_values: {values: [0, 1], quote: false}
+
+  - name: mart_airport_kpi
+    columns:
+      - name: airport_key
+        data_tests: [not_null, unique]
+      - name: delay_risk_index
+        data_tests: [not_null]
+      - name: delay_band
+        data_tests:
+          - accepted_values: {values: ['1 low', '2 medium', '3 high']}
+
+  - name: mart_route_kpi
+    columns:
+      - name: route_key
+        data_tests: [not_null, unique]
+
+  - name: mart_airport_risk
+    columns:
+      - name: airport_key
+        data_tests: [not_null, unique]
+      - name: overall_risk_score
+        data_tests: [not_null]
+
+  - name: mart_route_risk
+    columns:
+      - name: route_key
+        data_tests: [not_null, unique]
+      - name: route_risk_score
+        data_tests: [not_null]
